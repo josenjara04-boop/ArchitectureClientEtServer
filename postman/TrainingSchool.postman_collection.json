@@ -1,0 +1,3256 @@
+{
+  "info": {
+    "name": "Training School API",
+    "description": "Run order matters. Select the 'Training School - Local' environment, start the server (php artisan serve) and run the collection with the Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "instructor_id",
+      "value": ""
+    },
+    {
+      "key": "student_id",
+      "value": ""
+    },
+    {
+      "key": "course_id",
+      "value": ""
+    },
+    {
+      "key": "enroll_student_id",
+      "value": ""
+    },
+    {
+      "key": "enroll_course_id",
+      "value": ""
+    },
+    {
+      "key": "enrollment_id",
+      "value": ""
+    },
+    {
+      "key": "webhook_body",
+      "value": ""
+    },
+    {
+      "key": "webhook_sig",
+      "value": ""
+    },
+    {
+      "key": "ai_ok",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Auth",
+      "item": [
+        {
+          "name": "Register (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Token and user returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.token).to.be.a('string').and.not.empty;",
+                  "    pm.expect(j.data.user).to.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman User\", \"email\": \"pm.{{$timestamp}}@example.com\", \"password\": \"password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Register invalid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Validation errors are listed in data\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('name');",
+                  "    pm.expect(j.data).to.have.property('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"not-an-email\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login wrong password (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is explicit\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Invalid credentials');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{email}}\", \"password\": \"wrong-password\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login (200) - saves {{token}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Token returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"Token saved automatically in {{token}}\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.environment.set('token', j.data.token);",
+                  "    pm.expect(pm.environment.get('token')).to.eql(j.data.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Current user (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Returns the logged-in user\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.email).to.eql(pm.environment.get('email'));",
+                  "    pm.expect(j).to.have.property('id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Courses without token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is Unauthenticated\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Unauthenticated');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Instructors",
+      "item": [
+        {
+          "name": "List paginated (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"per_page is respected\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta.per_page).to.eql(2);",
+                  "    pm.expect(j.data.length).to.be.at.most(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/instructors?per_page=2&sort=nom&order=asc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "2"
+                },
+                {
+                  "key": "sort",
+                  "value": "nom"
+                },
+                {
+                  "key": "order",
+                  "value": "asc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List with search filter (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"Results match the filter\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.length).to.be.above(0);",
+                  "    j.data.forEach(i => pm.expect((i.nom + i.prenom + i.email).toLowerCase()).to.include('rak'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/instructors?search=rak",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "rak"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Instructor created and id saved\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('instructor_id', j.data.id);",
+                  "    pm.expect(j.data.nom).to.eql('Postman');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/instructors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Postman\", \"prenom\": \"Instructor\", \"email\": \"pm.i.{{$timestamp}}@example.com\", \"specialite\": \"QA\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create invalid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Validation errors listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('prenom');",
+                  "    pm.expect(j.data).to.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/instructors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create duplicate email (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Email error listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/instructors",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Dup\", \"prenom\": \"Dup\", \"email\": \"jean.rakoto@example.com\", \"specialite\": \"QA\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Show (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Correct instructor with courses array\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(String(j.data.id)).to.eql(String(pm.collectionVariables.get('instructor_id')));",
+                  "    pm.expect(j.data.cours).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/instructors/{{instructor_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors",
+                "{{instructor_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Show not found (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is explicit\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Resource not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/instructors/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Specialty updated\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.specialite).to.eql('QA Automation');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/instructors/{{instructor_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors",
+                "{{instructor_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"specialite\": \"QA Automation\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete instructor with courses (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Explanatory message\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.include('courses');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/instructors/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Empty body (204)\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/instructors/{{instructor_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "instructors",
+                "{{instructor_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Students",
+      "item": [
+        {
+          "name": "List paginated (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"per_page is respected\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta.per_page).to.eql(2);",
+                  "    pm.expect(j.data.length).to.be.at.most(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/students?per_page=2&sort=nom&order=asc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "2"
+                },
+                {
+                  "key": "sort",
+                  "value": "nom"
+                },
+                {
+                  "key": "order",
+                  "value": "asc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List with search filter (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"Matricule filter works\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.length).to.be.above(0);",
+                  "    pm.expect(j.data[0].matricule).to.eql('ETU001');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/students?search=ETU001",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "ETU001"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Student created and id saved\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('student_id', j.data.id);",
+                  "    pm.expect(j.data.nom).to.eql('Postman');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/students",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"matricule\": \"PM1{{$timestamp}}\", \"nom\": \"Postman\", \"prenom\": \"Student\", \"email\": \"pm.s1.{{$timestamp}}@example.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create invalid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Validation errors listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('matricule');",
+                  "    pm.expect(j.data).to.have.property('email');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/students",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create duplicate matricule (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Matricule error listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('matricule');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/students",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"matricule\": \"ETU001\", \"nom\": \"Dup\", \"prenom\": \"Dup\", \"email\": \"dup.{{$timestamp}}@example.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Show (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Correct student with courses array\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(String(j.data.id)).to.eql(String(pm.collectionVariables.get('student_id')));",
+                  "    pm.expect(j.data.cours).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/students/{{student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students",
+                "{{student_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Show not found (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is explicit\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Resource not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/students/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Name updated\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.nom).to.eql('Updated');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/students/{{student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students",
+                "{{student_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nom\": \"Updated\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete student with active enrollment (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Explanatory message\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.include('active enrollments');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/students/4",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students",
+                "4"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Empty body (204)\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/students/{{student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students",
+                "{{student_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Courses",
+      "item": [
+        {
+          "name": "List paginated (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"Items include instructor and students count\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data[0]).to.have.property('formateur');",
+                  "    pm.expect(j.data[0]).to.have.property('etudiants_count');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses?per_page=2&sort=titre&order=asc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "2"
+                },
+                {
+                  "key": "sort",
+                  "value": "titre"
+                },
+                {
+                  "key": "order",
+                  "value": "asc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List filter min_duration (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"All durations >= 30\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.length).to.be.above(0);",
+                  "    j.data.forEach(c => pm.expect(c.duree_heures).to.be.at.least(30));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses?min_duration=30",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "min_duration",
+                  "value": "30"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List filter instructor_id (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"All courses belong to instructor 1\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.length).to.be.above(0);",
+                  "    j.data.forEach(c => pm.expect(c.formateur_id).to.eql(1));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses?instructor_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "instructor_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Course created and id saved\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('course_id', j.data.id);",
+                  "    pm.expect(j.data.titre).to.eql('Postman Course');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titre\": \"Postman Course\", \"description\": \"Created from Postman\", \"duree_heures\": 12, \"formateur_id\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create invalid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Validation errors listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('titre');",
+                  "    pm.expect(j.data).to.have.property('duree_heures');",
+                  "    pm.expect(j.data).to.have.property('formateur_id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titre\": \"\", \"duree_heures\": 0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create unknown instructor (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"formateur_id error listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('formateur_id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titre\": \"X\", \"duree_heures\": 5, \"formateur_id\": 999999}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Show (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Includes instructor and students\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('formateur');",
+                  "    pm.expect(j.data.etudiants).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Show not found (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is explicit\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Resource not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Duration updated\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.duree_heures).to.eql(55);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"duree_heures\": 55}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete course with active enrollment (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Explanatory message\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.include('active enrollments');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Empty body (204)\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/{{course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{course_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 - Enrollments",
+      "item": [
+        {
+          "name": "Setup: create student (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Student id saved\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('enroll_student_id', j.data.id);",
+                  "    pm.expect(j.data.id).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/students",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"matricule\": \"PM2{{$timestamp}}\", \"nom\": \"Enroll\", \"prenom\": \"Student\", \"email\": \"pm.s2.{{$timestamp}}@example.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Setup: create course without description (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Course id saved, description empty\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('enroll_course_id', j.data.id);",
+                  "    pm.expect(j.data.description == null).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/courses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titre\": \"Postman AI Course\", \"duree_heures\": 20, \"formateur_id\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Starts pending/unpaid and id saved\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.collectionVariables.set('enrollment_id', j.data.id);",
+                  "    pm.expect(j.data.status).to.eql('pending');",
+                  "    pm.expect(j.data.payment_status).to.eql('unpaid');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/enrollments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"student_id\": {{enroll_student_id}}, \"course_id\": {{enroll_course_id}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create duplicate (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Explanatory message\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.include('already enrolled');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/enrollments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"student_id\": {{enroll_student_id}}, \"course_id\": {{enroll_course_id}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create invalid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Validation errors listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('student_id');",
+                  "    pm.expect(j.data).to.have.property('course_id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/enrollments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"student_id\": 999999, \"course_id\": 999999}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List filter status=pending (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"All enrollments are pending\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.length).to.be.above(0);",
+                  "    j.data.forEach(e => pm.expect(e.status).to.eql('pending'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/enrollments?per_page=3&status=pending",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "3"
+                },
+                {
+                  "key": "status",
+                  "value": "pending"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List filter student_id (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Pagination meta returned\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.meta).to.have.all.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "    pm.expect(j.data).to.be.an('array');",
+                  "});",
+                  "pm.test(\"Exactly the created enrollment\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.length).to.eql(1);",
+                  "    pm.expect(String(j.data[0].id)).to.eql(String(pm.collectionVariables.get('enrollment_id')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/enrollments?student_id={{enroll_student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments"
+              ],
+              "query": [
+                {
+                  "key": "student_id",
+                  "value": "{{enroll_student_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Show (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Includes student and course\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('etudiant');",
+                  "    pm.expect(j.data).to.have.property('cours');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{enrollment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments",
+                "{{enrollment_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Show not found (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is explicit\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Resource not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/enrollments/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Note updated\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(Number(j.data.note)).to.eql(14.5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{enrollment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments",
+                "{{enrollment_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"note\": 14.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update invalid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"status error listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('status');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{enrollment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments",
+                "{{enrollment_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"foo\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 - AI",
+      "item": [
+        {
+          "name": "Course not found (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is explicit\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Resource not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/999999/generate-description",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "999999",
+                "generate-description"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Existing description returned, no AI call (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"generated is false and description kept\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.generated).to.eql(false);",
+                  "    pm.expect(j.data.course.description).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/1/generate-description",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "1",
+                "generate-description"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Generate for a course without description (200 or 503)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200 (generated) or 503 (provider down)\", function () {",
+                  "    pm.expect([200, 503]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"Response matches the status\", function () {",
+                  "    const j = pm.response.json();",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(j.success).to.eql(true);",
+                  "        pm.expect(j.data.generated).to.eql(true);",
+                  "        pm.expect(j.data.course.description).to.be.a('string').and.not.empty;",
+                  "        pm.collectionVariables.set('ai_ok', 'true');",
+                  "    } else {",
+                  "        pm.expect(j.success).to.eql(false);",
+                  "        pm.expect(j.message).to.include('AI service unavailable');",
+                  "        pm.collectionVariables.set('ai_ok', 'false');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/{{enroll_course_id}}/generate-description",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{enroll_course_id}}",
+                "generate-description"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Second call does not call the AI again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 with generated=false if the first call succeeded, otherwise 503\", function () {",
+                  "    const ok = pm.collectionVariables.get('ai_ok') === 'true';",
+                  "    pm.expect(pm.response.code).to.eql(ok ? 200 : 503);",
+                  "});",
+                  "pm.test(\"Existing description is returned as is\", function () {",
+                  "    const j = pm.response.json();",
+                  "    if (pm.collectionVariables.get('ai_ok') === 'true') {",
+                  "        pm.expect(j.data.generated).to.eql(false);",
+                  "    } else {",
+                  "        pm.expect(j.success).to.eql(false);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/{{enroll_course_id}}/generate-description",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{enroll_course_id}}",
+                "generate-description"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7 - Webhooks",
+      "item": [
+        {
+          "name": "Valid signature (200)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const secret = pm.environment.get('webhook_secret');",
+                  "const signed = JSON.stringify({ enrollment_id: Number(pm.collectionVariables.get('enrollment_id')), event: 'payment.succeeded' });",
+                  "const body = signed;",
+                  "pm.collectionVariables.set('webhook_body', body);",
+                  "pm.collectionVariables.set('webhook_sig', CryptoJS.HmacSHA256(signed, secret).toString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Enrollment is paid and active\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data.payment_status).to.eql('paid');",
+                  "    pm.expect(j.data.status).to.eql('active');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{webhook_sig}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhooks/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "payment"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Invalid signature (401)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const secret = pm.environment.get('webhook_secret');",
+                  "const signed = JSON.stringify({ enrollment_id: Number(pm.collectionVariables.get('enrollment_id')), event: 'payment.succeeded' });",
+                  "const body = signed;",
+                  "pm.collectionVariables.set('webhook_body', body);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message mentions the signature\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message.toLowerCase()).to.include('signature');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "invalid-signature"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhooks/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "payment"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Missing signature (401)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const secret = pm.environment.get('webhook_secret');",
+                  "const signed = JSON.stringify({ enrollment_id: Number(pm.collectionVariables.get('enrollment_id')), event: 'payment.succeeded' });",
+                  "const body = signed;",
+                  "pm.collectionVariables.set('webhook_body', body);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message mentions the signature\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message.toLowerCase()).to.include('signature');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhooks/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "payment"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Signature does not match the raw body (401)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const secret = pm.environment.get('webhook_secret');",
+                  "const signed = JSON.stringify({ enrollment_id: Number(pm.collectionVariables.get('enrollment_id')), event: 'payment.succeeded' });",
+                  "const body = JSON.stringify({ enrollment_id: 1, event: 'payment.succeeded' });",
+                  "pm.collectionVariables.set('webhook_body', body);",
+                  "pm.collectionVariables.set('webhook_sig', CryptoJS.HmacSHA256(signed, secret).toString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Tampered body rejected\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Invalid signature');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{webhook_sig}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhooks/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "payment"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Valid signature, unknown enrollment (404)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const secret = pm.environment.get('webhook_secret');",
+                  "const signed = JSON.stringify({ enrollment_id: 999999, event: 'payment.succeeded' });",
+                  "const body = signed;",
+                  "pm.collectionVariables.set('webhook_body', body);",
+                  "pm.collectionVariables.set('webhook_sig', CryptoJS.HmacSHA256(signed, secret).toString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is explicit\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Enrollment not found');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{webhook_sig}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhooks/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "payment"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Valid signature, invalid payload (422)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const secret = pm.environment.get('webhook_secret');",
+                  "const signed = JSON.stringify({ foo: 'bar' });",
+                  "const body = signed;",
+                  "pm.collectionVariables.set('webhook_body', body);",
+                  "pm.collectionVariables.set('webhook_sig', CryptoJS.HmacSHA256(signed, secret).toString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Validation errors listed\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.data).to.have.property('enrollment_id');",
+                  "    pm.expect(j.data).to.have.property('event');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Signature",
+                "value": "{{webhook_sig}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/webhooks/payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "payment"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8 - Cleanup and Logout",
+      "item": [
+        {
+          "name": "Delete course with active enrollment (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Blocked because the enrollment is active\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.include('active enrollments');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/{{enroll_course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{enroll_course_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete enrollment (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Empty body (204)\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{enrollment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enrollments",
+                "{{enrollment_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete course (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Empty body (204)\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/courses/{{enroll_course_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "courses",
+                "{{enroll_course_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete student (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"Empty body (204)\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/students/{{enroll_student_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "students",
+                "{{enroll_student_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Logout (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Format { success: true, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', true);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message confirms logout\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Logged out');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Revoked token is rejected (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Format { success: false, data, message }\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('success', false);",
+                  "    pm.expect(j).to.have.property('data');",
+                  "    pm.expect(j).to.have.property('message');",
+                  "});",
+                  "pm.test(\"Message is Unauthenticated\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.message).to.eql('Unauthenticated');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
